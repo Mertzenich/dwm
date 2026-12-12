@@ -20,6 +20,7 @@
  *
  * To understand everything else, start reading main().
  */
+#define _GNU_SOURCE /* POSIX_SPAWN_SETSID */
 #include <errno.h>
 #include <locale.h>
 #include <signal.h>
@@ -2075,7 +2076,13 @@ extern char **environ;
 void
 spawn(const Arg *arg)
 {
-	posix_spawnp(NULL, ((char **)arg->v)[0], NULL, NULL, (char **)arg->v, environ);
+	posix_spawnattr_t attr;
+
+	/* detach children from our process group and controlling tty */
+	posix_spawnattr_init(&attr);
+	posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSID);
+	posix_spawnp(NULL, ((char **)arg->v)[0], NULL, &attr, (char **)arg->v, environ);
+	posix_spawnattr_destroy(&attr);
 }
 
 /*
